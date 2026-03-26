@@ -1,0 +1,33 @@
+{
+  "name": "mastodon-mcp",
+  "version": "1.0.0",
+  "description": "Multi-tenant Mastodon MCP server with stdio and HTTP streaming transports",
+  "type": "module",
+  "main": "dist/index.js",
+  "bin": {
+    "mastodon-mcp": "dist/index.js"
+  },
+  "scripts": {
+    "build": "tsc",
+    "start": "node dist/index.js",
+    "dev": "tsc --watch",
+    "test": "node --experimental-vm-modules node_modules/.bin/jest"
+  },
+  "keywords": [
+    "mastodon",
+    "mcp",
+    "model-context-protocol",
+    "fediverse"
+  ],
+  "license": "MIT",
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "^1.12.1"
+  },
+  "devDependencies": {
+    "@types/node": "^22.0.0",
+    "typescript": "^5.7.0",
+    "@jest/globals": "^29.7.0",
+    "jest": "^29.7.0",
+    "ts-jest": "^29.2.0"
+  }
+}
