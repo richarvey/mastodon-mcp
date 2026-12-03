@@ -1,4 +1,5 @@
-# Publishes @ric_/mastodon-mcp to npm when a version tag (v1.2.3) arrives.
+# Publishes @ric_/mastodon-mcp to npm, and lists it in the official MCP
+# Registry, when a version tag (v1.2.3) arrives.
 #
 # This file runs on GitHub, not Forgejo. Development happens on
 # code.squarecows.com; its push mirror copies every commit and tag to
@@ -11,7 +12,7 @@
 # trusted publishing from GitHub-hosted runners, which is why this isn't on
 # Forgejo. Setup is in the README under "Releasing".
 
-name: Publish to npm
+name: Publish to npm and the MCP Registry
 
 on:
   push:
@@ -79,3 +80,37 @@ jobs:
         if: steps.published.outputs.exists == 'false'
         # No NODE_AUTH_TOKEN: npm exchanges the OIDC token instead.
         run: npm publish
+
+      # List the new version in the official MCP Registry
+      # (registry.modelcontextprotocol.io), which directories such as PulseMCP
+      # read from. It points at the npm package just published; the registry
+      # checks that the package's mcpName matches server.json's name. Login is
+      # GitHub OIDC again, which grants the io.github.richarvey namespace.
+
+      - name: Install cosign
+        if: steps.published.outputs.exists == 'false'
+        uses: sigstore/cosign-installer@6f9f17788090df1f26f669e9d70d6ae9567deba6 # v4.1.2
+
+      - name: Download and verify mcp-publisher
+        if: steps.published.outputs.exists == 'false'
+        env:
+          MCP_PUBLISHER_VERSION: v1.8.21
+        run: |
+          set -euo pipefail
+          archive="mcp-publisher_linux_amd64.tar.gz"
+          base_url="https://github.com/modelcontextprotocol/registry/releases/download/${MCP_PUBLISHER_VERSION}"
+          curl --fail --location --silent --show-error --output "$archive" "$base_url/$archive"
+          curl --fail --location --silent --show-error --output "$archive.sigstore.json" "$base_url/$archive.sigstore.json"
+          cosign verify-blob \
+            --bundle "$archive.sigstore.json" \
+            --certificate-identity "https://github.com/modelcontextprotocol/registry/.github/workflows/release.yml@refs/tags/${MCP_PUBLISHER_VERSION}" \
+            --certificate-oidc-issuer "https://token.actions.githubusercontent.com" \
+            "$archive"
+          tar xzf "$archive" mcp-publisher
+          rm -f "$archive" "$archive.sigstore.json"
+
+      - name: Publish to the MCP Registry
+        if: steps.published.outputs.exists == 'false'
+        run: |
+          ./mcp-publisher login github-oidc
+          ./mcp-publisher publish

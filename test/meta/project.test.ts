@@ -93,6 +93,28 @@ describe("README", () => {
   });
 });
 
+describe("server.json (MCP Registry listing)", () => {
+  const server = JSON.parse(read("server.json"));
+
+  it("names the npm package and version being released", () => {
+    expect(server.name).toBe(pkg.mcpName);
+    expect(server.version).toBe(pkg.version);
+    expect(server.packages).toEqual([
+      { registryType: "npm", identifier: pkg.name, version: pkg.version, transport: { type: "stdio" } },
+    ]);
+  });
+
+  it("lives in the GitHub namespace the release workflow can log in to", () => {
+    expect(server.name).toMatch(/^io\.github\.richarvey\//);
+    expect(server.repository).toEqual({ url: "https://github.com/richarvey/mastodon-mcp", source: "github" });
+  });
+
+  it("has a description within the registry's 100 characters and the right tool count", () => {
+    expect(server.description.length).toBeLessThanOrEqual(100);
+    for (const [, count] of server.description.matchAll(/\b(\d+) tools\b/g)) expect(Number(count)).toBe(tools.length);
+  });
+});
+
 describe("package.json", () => {
   it("is set up as an ES module with a CLI entry point", () => {
     expect(pkg.type).toBe("module");

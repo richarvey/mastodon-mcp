@@ -21,7 +21,7 @@ import { registerProfileTools } from "./tools/profile.js";
 import { registerAnnualReportTools } from "./tools/annual-reports.js";
 
 export const SERVER_NAME = "mastodon-mcp";
-export const SERVER_VERSION = "1.1.0";
+export const SERVER_VERSION = "1.1.1";
 
 export const SERVER_INSTRUCTIONS = `You are connected to a Mastodon MCP server that provides tools for interacting with the Mastodon social network API.
 

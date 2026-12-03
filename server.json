@@ -1,0 +1,22 @@
+{
+  "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
+  "name": "io.github.richarvey/mastodon-mcp",
+  "title": "Mastodon",
+  "description": "Give Claude and other AI assistants a Mastodon account: 95 tools for posting, timelines and search",
+  "repository": {
+    "url": "https://github.com/richarvey/mastodon-mcp",
+    "source": "github"
+  },
+  "websiteUrl": "https://code.squarecows.com/ric/mastodon-mcp",
+  "version": "1.1.1",
+  "packages": [
+    {
+      "registryType": "npm",
+      "identifier": "@ric_/mastodon-mcp",
+      "version": "1.1.1",
+      "transport": {
+        "type": "stdio"
+      }
+    }
+  ]
+}

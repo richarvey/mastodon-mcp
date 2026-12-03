@@ -5,6 +5,17 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.1.1] - 2026-12-03
+
+### Added
+
+- Listed in the official [MCP Registry](https://registry.modelcontextprotocol.io) as `io.github.richarvey/mastodon-mcp`: a `server.json`, the matching `mcpName` in `package.json`, and a release step that publishes the listing with GitHub OIDC
+
+### Changed
+
+- The release workflow skips publishing when the tagged version is already on npm, and uses the Node 24 versions of the checkout and setup-node actions
+- Wider npm keywords, and CI, npm, Node, Mastodon, MCP and licence badges in the README
+
 ## [1.1.0] - 2026-12-03
 
 Brings the server up to date with Mastodon 5.0.0 (API version 12). All additions are

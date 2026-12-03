@@ -377,7 +377,7 @@ Changes are recorded in the [changelog](CHANGELOG.md).
 
 Releases are published to npm from GitHub, because npm's [trusted publishing](https://docs.npmjs.com/trusted-publishers/) only accepts GitHub, GitLab and CircleCI's hosted runners. No npm token is stored anywhere: the publish job proves who it is to npm with a short-lived OIDC token, and npm attaches a provenance attestation to each release.
 
-1. Bump the version in `package.json`, `package-lock.json` (`npm version --no-git-tag-version <version>`) and `SERVER_VERSION` in `src/server.ts`, and add a `CHANGELOG.md` entry. The tests fail if these disagree.
+1. Bump the version in `package.json`, `package-lock.json` (`npm version --no-git-tag-version <version>`), `SERVER_VERSION` in `src/server.ts` and both versions in `server.json`, and add a `CHANGELOG.md` entry. The tests fail if these disagree.
 2. Commit, then tag and push the tag to code.squarecows.com:
 
    ```bash
@@ -385,7 +385,7 @@ Releases are published to npm from GitHub, because npm's [trusted publishing](ht
    git push origin main v1.2.0
    ```
 
-3. The push mirror copies the tag to [github.com/richarvey/mastodon-mcp](https://github.com/richarvey/mastodon-mcp), where [`.github/workflows/publish.yml`](.github/workflows/publish.yml) checks the tag matches the version, runs `npm run test:all` and publishes.
+3. The push mirror copies the tag to [github.com/richarvey/mastodon-mcp](https://github.com/richarvey/mastodon-mcp), where [`.github/workflows/publish.yml`](.github/workflows/publish.yml) checks the tag matches the version, runs `npm run test:all`, publishes to npm, then lists the new version in the official [MCP Registry](https://registry.modelcontextprotocol.io) as `io.github.richarvey/mastodon-mcp`.
 
 ## License
 
