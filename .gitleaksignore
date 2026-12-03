@@ -1,0 +1,9 @@
+# gitleaks findings that were checked and are not secrets, one fingerprint per
+# line. The secret scan in .forgejo/workflows/security.yml covers the whole
+# history, so a false positive stays in it after the line is changed.
+
+# "favourite-1-2", a made-up notification group identifier in a test. gitleaks
+# took it for an API key because the property is called group_key.
+a493ef02955449b2db74fa6ce37ac200f81b2000:test/tools/requests.test.ts:generic-api-key:221
+a493ef02955449b2db74fa6ce37ac200f81b2000:test/tools/requests.test.ts:generic-api-key:227
+a493ef02955449b2db74fa6ce37ac200f81b2000:test/tools/requests.test.ts:generic-api-key:234

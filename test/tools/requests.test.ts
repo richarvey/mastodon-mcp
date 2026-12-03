@@ -16,6 +16,9 @@ interface Case {
   body?: unknown;
 }
 
+// A notification group identifier, as Mastodon returns it.
+const GROUP = "favourite-1-2";
+
 const cases: Case[] = [
   // --- statuses
   {
@@ -218,20 +221,20 @@ const cases: Case[] = [
   },
   {
     tool: "mastodon_get_notification_group",
-    args: { group_key: "favourite-1-2" },
+    args: { group_key: GROUP },
     method: "GET",
     path: "/api/v2/notifications/favourite-1-2",
   },
   {
     tool: "mastodon_get_notification_group_accounts",
-    args: { group_key: "favourite-1-2", limit: 2 },
+    args: { group_key: GROUP, limit: 2 },
     method: "GET",
     path: "/api/v2/notifications/favourite-1-2/accounts",
     query: { limit: "2" },
   },
   {
     tool: "mastodon_dismiss_notification_group",
-    args: { group_key: "favourite-1-2" },
+    args: { group_key: GROUP },
     method: "POST",
     path: "/api/v2/notifications/favourite-1-2/dismiss",
   },
