@@ -1,0 +1,69 @@
+# Publishes @ric/mastodon-mcp to npm when a version tag (v1.2.3) arrives.
+#
+# This file runs on GitHub, not Forgejo. Development happens on
+# code.squarecows.com; its push mirror copies every commit and tag to
+# github.com/richarvey/mastodon-mcp, where this workflow runs. Forgejo ignores
+# .github/workflows because the repo has a .forgejo/workflows directory.
+#
+# It uses npm trusted publishing: GitHub's OIDC token proves to npm that this
+# workflow, in this repo, is publishing. There is no npm token stored anywhere,
+# and npm attaches a provenance attestation to every release. npm only accepts
+# trusted publishing from GitHub-hosted runners, which is why this isn't on
+# Forgejo. Setup is in the README under "Releasing".
+
+name: Publish to npm
+
+on:
+  push:
+    tags: ["v*.*.*"]
+
+# Only the OIDC token for npm, and read access to check out the code.
+permissions:
+  contents: read
+  id-token: write
+
+concurrency:
+  group: publish
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    name: Test and publish
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    environment: npm
+    env:
+      NPM_CONFIG_UPDATE_NOTIFIER: "false"
+      NPM_CONFIG_FUND: "false"
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          registry-url: https://registry.npmjs.org
+
+      - name: Use npm 11.5.1 or newer (needed for trusted publishing)
+        run: |
+          if ! npx -y semver -r '>=11.5.1' "$(npm --version)" >/dev/null; then
+            npm install -g npm@11
+          fi
+          npm --version
+
+      - name: Check the tag matches the package version
+        run: |
+          version="$(node -p 'require("./package.json").version')"
+          if [ "$GITHUB_REF_NAME" != "v$version" ]; then
+            echo "::error::tag $GITHUB_REF_NAME does not match package.json version $version"
+            exit 1
+          fi
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Lint, type check, tests, packaging and security checks
+        run: npm run test:all
+
+      - name: Publish
+        # No NODE_AUTH_TOKEN: npm exchanges the OIDC token instead.
+        run: npm publish

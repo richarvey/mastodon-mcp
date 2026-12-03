@@ -24,7 +24,7 @@ describe("versions", () => {
     expect(SERVER_VERSION).toBe(pkg.version);
     expect(lock.version).toBe(pkg.version);
     expect(lock.packages[""].version).toBe(pkg.version);
-    expect(SERVER_NAME).toBe(pkg.name);
+    expect(SERVER_NAME).toBe(Object.keys(pkg.bin)[0]);
   });
 
   it("the changelog has an entry for the current version", () => {
@@ -33,7 +33,7 @@ describe("versions", () => {
 
   it("the server reports its name and version to clients", async () => {
     const client = await connect(storeWith());
-    expect(client.getServerVersion()).toMatchObject({ name: pkg.name, version: pkg.version });
+    expect(client.getServerVersion()).toMatchObject({ name: SERVER_NAME, version: pkg.version });
     expect(client.getInstructions()).toBe(SERVER_INSTRUCTIONS);
   });
 });
@@ -104,6 +104,13 @@ describe("package.json", () => {
   it("publishes only built output and docs", () => {
     expect(pkg.files).toContain("dist");
     for (const entry of pkg.files) expect(entry).not.toMatch(/^(src|test|scripts|\.forgejo|openspec)/);
+  });
+
+  it("publishes publicly as @ric/mastodon-mcp, with provenance pointing at the GitHub mirror", () => {
+    expect(pkg.name).toBe("@ric/mastodon-mcp");
+    expect(pkg.publishConfig).toEqual({ access: "public" });
+    // npm checks provenance against this: it must name the repo the publish workflow runs in.
+    expect(pkg.repository.url).toBe("git+https://github.com/richarvey/mastodon-mcp.git");
   });
 
   it("builds before publishing", () => {

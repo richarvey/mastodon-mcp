@@ -58,7 +58,7 @@ try {
   const server = client.getServerVersion();
   const { tools } = await client.listTools();
   await client.close();
-  if (server?.name !== pkg.name || server?.version !== pkg.version) fail(`server identified as ${JSON.stringify(server)}`);
+  if (server?.name !== "mastodon-mcp" || server?.version !== pkg.version) fail(`server identified as ${JSON.stringify(server)}`);
   if (tools.length < 90) fail(`only ${tools.length} tools listed`);
   console.log(`installed ${pkg.name}@${installed.version} runs and lists ${tools.length} tools`);
 } catch (err) {

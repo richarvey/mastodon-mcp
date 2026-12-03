@@ -1,5 +1,5 @@
 {
-  "name": "mastodon-mcp",
+  "name": "@ric/mastodon-mcp",
   "version": "1.1.0",
   "description": "Multi-tenant Mastodon MCP server with stdio and HTTP streaming transports",
   "type": "module",
@@ -43,7 +43,10 @@
   "homepage": "https://code.squarecows.com/ric/mastodon-mcp",
   "repository": {
     "type": "git",
-    "url": "git+https://code.squarecows.com/ric/mastodon-mcp.git"
+    "url": "git+https://github.com/richarvey/mastodon-mcp.git"
+  },
+  "publishConfig": {
+    "access": "public"
   },
   "bugs": {
     "url": "https://code.squarecows.com/ric/mastodon-mcp/issues"

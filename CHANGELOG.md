@@ -29,7 +29,8 @@ backwards compatible with older servers, which ignore the new parameters.
 
 - MIT `LICENSE` file
 - Project logo, and a rewritten README with client setup, example prompts, a full tool reference and security notes
-- Package metadata for publishing to npm: `files`, `engines`, `repository`, and a `prepublishOnly` build
+- Published to npm as `@ric/mastodon-mcp` (the command is still `mastodon-mcp`), with package metadata: `files`, `engines`, `repository`, `publishConfig`, and a `prepublishOnly` build
+- Release workflow that publishes to npm from the GitHub mirror with trusted publishing (OIDC) and provenance, when a version tag is pushed
 
 - Test suite: unit and tool tests (Vitest), end-to-end tests over stdio and HTTP, a packaging check, ESLint and type checks
 - Forgejo Actions workflows for CI on Node 22 and 24, and for dependency audits and secret scanning

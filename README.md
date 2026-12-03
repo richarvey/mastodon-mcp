@@ -38,6 +38,22 @@ Claude:  (calls mastodon_create_status with in_reply_to_id)
 
 You need [Node.js](https://nodejs.org) 22.12 or newer.
 
+The server is published on npm as [`@ric/mastodon-mcp`](https://www.npmjs.com/package/@ric/mastodon-mcp). The simplest way to run it is to let your MCP client start it with `npx`:
+
+```bash
+npx -y @ric/mastodon-mcp
+```
+
+Or install it once, which gives you a `mastodon-mcp` command to use in place of `npx -y @ric/mastodon-mcp`:
+
+```bash
+npm install -g @ric/mastodon-mcp
+```
+
+Then point your MCP client at it (next section) and ask the assistant to add your Mastodon account.
+
+### From source
+
 ```bash
 git clone https://code.squarecows.com/ric/mastodon-mcp.git
 cd mastodon-mcp
@@ -45,14 +61,14 @@ npm install
 npm run build
 ```
 
-That produces `dist/index.js`, which is the server. Point your MCP client at it (next section), then ask the assistant to add your Mastodon account.
+That produces `dist/index.js`, which is the server. In the examples below, use `node /path/to/mastodon-mcp/dist/index.js` in place of `npx -y @ric/mastodon-mcp`.
 
 ## Connecting to an MCP client
 
 ### Claude Code
 
 ```bash
-claude mcp add mastodon -- node /path/to/mastodon-mcp/dist/index.js
+claude mcp add mastodon -- npx -y @ric/mastodon-mcp
 ```
 
 ### Claude Desktop and other stdio clients
@@ -63,8 +79,8 @@ Add the server to the client's MCP configuration (for Claude Desktop, `claude_de
 {
   "mcpServers": {
     "mastodon": {
-      "command": "node",
-      "args": ["/path/to/mastodon-mcp/dist/index.js"]
+      "command": "npx",
+      "args": ["-y", "@ric/mastodon-mcp"]
     }
   }
 }
@@ -75,7 +91,7 @@ Add the server to the client's MCP configuration (for Claude Desktop, `claude_de
 Start the server yourself and connect clients to its `/mcp` endpoint:
 
 ```bash
-node dist/index.js --transport http --port 3000
+npx -y @ric/mastodon-mcp --transport http --port 3000
 # listening on http://localhost:3000/mcp
 ```
 
@@ -352,6 +368,20 @@ No test talks to a real Mastodon instance or touches your real `~/.mastodon-mcp`
 The same checks run in [Forgejo Actions](.forgejo/workflows) on every push and pull request, on Node 22 and 24. A separate security workflow also runs weekly and scans the git history for committed secrets with [gitleaks](https://github.com/gitleaks/gitleaks).
 
 Changes are recorded in the [changelog](CHANGELOG.md).
+
+### Releasing
+
+Releases are published to npm from GitHub, because npm's [trusted publishing](https://docs.npmjs.com/trusted-publishers/) only accepts GitHub, GitLab and CircleCI's hosted runners. No npm token is stored anywhere: the publish job proves who it is to npm with a short-lived OIDC token, and npm attaches a provenance attestation to each release.
+
+1. Bump the version in `package.json`, `package-lock.json` (`npm version --no-git-tag-version <version>`) and `SERVER_VERSION` in `src/server.ts`, and add a `CHANGELOG.md` entry. The tests fail if these disagree.
+2. Commit, then tag and push the tag to code.squarecows.com:
+
+   ```bash
+   git tag v1.2.0
+   git push origin main v1.2.0
+   ```
+
+3. The push mirror copies the tag to [github.com/richarvey/mastodon-mcp](https://github.com/richarvey/mastodon-mcp), where [`.github/workflows/publish.yml`](.github/workflows/publish.yml) checks the tag matches the version, runs `npm run test:all` and publishes.
 
 ## License
 
