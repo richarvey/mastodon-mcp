@@ -25,7 +25,7 @@ try {
   console.log(`packed ${packed.filename}: ${files.length} files, ${packed.size} bytes`);
 
   // 2. Contents: everything needed, nothing private.
-  for (const needed of ["package.json", "README.md", "LICENSE", "CHANGELOG.md", "dist/index.js", "dist/cli.js", "dist/server.js", "assets/logo-light.svg", "assets/logo-dark.svg"]) {
+  for (const needed of ["package.json", "README.md", "LICENSE", "CHANGELOG.md", "dist/index.js", "dist/cli.js", "dist/server.js", "assets/logo.svg"]) {
     if (!files.includes(needed)) fail(`tarball is missing ${needed}`);
   }
   const forbidden = /^(src|test|scripts|openspec|coverage|node_modules|\.forgejo|\.claude|\.git)\/|\.test\.|(^|\/)\.env|accounts\.json$|\.tgz$/;

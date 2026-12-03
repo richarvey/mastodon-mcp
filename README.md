@@ -1,9 +1,5 @@
 <h1 align="center">
-  <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="assets/logo-dark.svg">
-    <source media="(prefers-color-scheme: light)" srcset="assets/logo-light.svg">
-    <img alt="mastodon-mcp" src="assets/logo-light.svg" width="431">
-  </picture>
+  <img alt="mastodon-mcp" src="assets/logo.svg" width="433">
 </h1>
 
 **Give your AI assistant a Mastodon account.** `mastodon-mcp` is a [Model Context Protocol](https://modelcontextprotocol.io) server that lets Claude, or any other MCP client, read timelines, post, search, manage notifications and curate your profile on any [Mastodon](https://joinmastodon.org) instance.
