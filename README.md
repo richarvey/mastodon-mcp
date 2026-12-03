@@ -2,6 +2,10 @@
   <img alt="mastodon-mcp" src="assets/logo.svg" width="433">
 </h1>
 
+<p align="center">
+<a href="https://code.squarecows.com/ric/mastodon-mcp/actions?workflow=ci.yml"><img alt="CI status" src="https://code.squarecows.com/ric/mastodon-mcp/badges/workflows/ci.yml/badge.svg?branch=main&amp;label=CI"></a> <a href="https://code.squarecows.com/ric/mastodon-mcp/actions?workflow=security.yml"><img alt="Security checks" src="https://code.squarecows.com/ric/mastodon-mcp/badges/workflows/security.yml/badge.svg?branch=main&amp;label=security"></a> <a href="https://www.npmjs.com/package/@ric_/mastodon-mcp"><img alt="npm version" src="https://img.shields.io/npm/v/@ric_/mastodon-mcp?logo=npm&amp;logoColor=white&amp;color=cb3837"></a> <a href="https://www.npmjs.com/package/@ric_/mastodon-mcp"><img alt="npm downloads" src="https://img.shields.io/npm/dm/@ric_/mastodon-mcp?logo=npm&amp;logoColor=white"></a> <a href="https://www.npmjs.com/package/@ric_/mastodon-mcp"><img alt="Unpacked size" src="https://img.shields.io/npm/unpacked-size/@ric_/mastodon-mcp"></a> <a href="https://nodejs.org"><img alt="Node.js version" src="https://img.shields.io/node/v/@ric_/mastodon-mcp?logo=node.js&amp;logoColor=white"></a> <a href="https://joinmastodon.org"><img alt="Mastodon 5.0" src="https://img.shields.io/badge/mastodon-5.0-6364FF?logo=mastodon&amp;logoColor=white"></a> <a href="https://modelcontextprotocol.io"><img alt="Model Context Protocol" src="https://img.shields.io/badge/MCP-server-000000?logo=modelcontextprotocol&amp;logoColor=white"></a> <a href="https://code.squarecows.com/ric/mastodon-mcp/src/branch/main/LICENSE"><img alt="License: MIT" src="https://img.shields.io/badge/license-MIT-green"></a>
+</p>
+
 **Give your AI assistant a Mastodon account.** `mastodon-mcp` is a [Model Context Protocol](https://modelcontextprotocol.io) server that lets Claude, or any other MCP client, read timelines, post, search, manage notifications and curate your profile on any [Mastodon](https://joinmastodon.org) instance.
 
 - **95 tools** covering the Mastodon client API, up to date with **Mastodon 5.0**
