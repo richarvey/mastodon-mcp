@@ -359,6 +359,6 @@ Changes are recorded in the [changelog](CHANGELOG.md).
 
 ## License
 
-MIT
+[MIT](LICENSE)
 
 Mastodon and the Mastodon logo are trade marks of Mastodon GmbH. This project is not affiliated with or endorsed by Mastodon GmbH.

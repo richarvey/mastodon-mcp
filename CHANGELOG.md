@@ -27,6 +27,7 @@ backwards compatible with older servers, which ignore the new parameters.
 - `exclude_direct` on `mastodon_get_account_statuses` (Mastodon 4.6)
 - `include_filtered` on `mastodon_get_notifications`, and the newer notification types in its description
 
+- MIT `LICENSE` file
 - Project logo, and a rewritten README with client setup, example prompts, a full tool reference and security notes
 - Package metadata for publishing to npm: `files`, `engines`, `repository`, and a `prepublishOnly` build
 
