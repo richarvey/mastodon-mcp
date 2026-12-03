@@ -279,11 +279,7 @@ export function registerAccountTools(server: McpServer, resolver: AccountResolve
     async ({ ids, account }) => {
       try {
         const { client } = resolver.resolveClient(account);
-        const params: Record<string, string> = {};
-        ids.forEach((id, i) => {
-          params[`id[${i}]`] = id;
-        });
-        const result = await client.get<unknown[]>("/api/v1/accounts/relationships", params);
+        const result = await client.get<unknown[]>("/api/v1/accounts/relationships", { id: ids });
         return {
           content: [{ type: "text" as const, text: JSON.stringify(result, null, 2) }],
         };

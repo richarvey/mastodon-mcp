@@ -1,0 +1,95 @@
+# Lint, type checks, unit tests with coverage, end-to-end tests and a packaging
+# check, on the squarecows runners. Every push to main and every pull request.
+#
+# The same checks run locally with `npm run test:all` (needs Node 22.12+).
+# Dependency and secret scanning live beside this in security.yml.
+
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  # Adds a "Run workflow" button.
+  workflow_dispatch:
+
+# A newer push to the same branch or pull request replaces the run in progress.
+concurrency:
+  group: ci-${{ forgejo.ref }}
+  cancel-in-progress: true
+
+env:
+  # The AWS runner is behind DNS64, so IPv4-only hosts (code.squarecows.com
+  # among them) also resolve to a NAT64 address that times out. Node does not
+  # fall back to IPv4 by itself.
+  NODE_OPTIONS: --dns-result-order=ipv4first
+  NPM_CONFIG_UPDATE_NOTIFIER: "false"
+  NPM_CONFIG_FUND: "false"
+
+jobs:
+  lint:
+    name: Lint and type check
+    # `docker` first: the first label picks how the runner executes the job.
+    # `linux` keeps it off the Mac runner, which also carries `docker` and
+    # `sqcows` but cannot pull images.
+    runs-on: [docker, linux, sqcows]
+    timeout-minutes: 10
+    container:
+      # Pinned to one exact build. Bump version and digest together, here and
+      # in security.yml (`docker buildx imagetools inspect node:<version>`).
+      image: node:22.23.5@sha256:7c400d78797d8cbe3f6bb21d2227b86af4cd24b0014cc9f62ff989cc16de988e
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: ESLint
+        run: npm run lint
+
+      - name: Type check sources and tests
+        run: npm run typecheck
+
+  test:
+    name: Tests (Node ${{ matrix.node }})
+    runs-on: [docker, linux, sqcows]
+    timeout-minutes: 15
+    strategy:
+      # Let the other Node version finish, so one run shows whether a failure
+      # is specific to a version.
+      fail-fast: false
+      matrix:
+        include:
+          - node: "22"
+            image: node:22.23.5@sha256:7c400d78797d8cbe3f6bb21d2227b86af4cd24b0014cc9f62ff989cc16de988e
+          - node: "24"
+            image: node:24.23.0@sha256:cc20f01f0ea153efb1ec65804424f45637920784bba93874171d228c386fcb5f
+    container:
+      image: ${{ matrix.image }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Unit and tool tests, with coverage
+        # Fails if coverage drops below the thresholds in vitest.config.ts.
+        run: npm run test:coverage
+
+      - name: Build and end-to-end tests
+        # Starts the built server as a real process and talks MCP to it over
+        # stdio and HTTP, with a mock Mastodon instance behind it.
+        run: npm run test:e2e
+
+      - name: Package check
+        # Packs the tarball npm would publish, checks its contents, installs
+        # it into an empty project and runs the installed command.
+        run: npm run test:package
+
+      - name: Upload coverage report
+        if: matrix.node == '22'
+        uses: actions/upload-artifact@v3
+        with:
+          name: coverage
+          path: coverage/

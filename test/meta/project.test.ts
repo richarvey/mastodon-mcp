@@ -1,0 +1,130 @@
+/**
+ * Consistency checks across the server, the package metadata and the docs.
+ */
+import { readFileSync, existsSync } from "node:fs";
+import { fileURLToPath } from "node:url";
+import { beforeAll, describe, expect, it } from "vitest";
+import { Tool } from "@modelcontextprotocol/sdk/types.js";
+import { SERVER_INSTRUCTIONS, SERVER_NAME, SERVER_VERSION } from "../../src/server.js";
+import { connect, storeWith } from "../helpers.js";
+
+const root = fileURLToPath(new URL("../../", import.meta.url));
+const read = (file: string) => readFileSync(root + file, "utf8");
+const pkg = JSON.parse(read("package.json"));
+const lock = JSON.parse(read("package-lock.json"));
+
+let tools: Tool[];
+beforeAll(async () => {
+  const client = await connect(storeWith("ric@mastodon.example"));
+  tools = (await client.listTools()).tools;
+});
+
+describe("versions", () => {
+  it("server, package.json and package-lock.json agree", () => {
+    expect(SERVER_VERSION).toBe(pkg.version);
+    expect(lock.version).toBe(pkg.version);
+    expect(lock.packages[""].version).toBe(pkg.version);
+    expect(SERVER_NAME).toBe(pkg.name);
+  });
+
+  it("the changelog has an entry for the current version", () => {
+    expect(read("CHANGELOG.md")).toContain(`## [${pkg.version}]`);
+  });
+
+  it("the server reports its name and version to clients", async () => {
+    const client = await connect(storeWith());
+    expect(client.getServerVersion()).toMatchObject({ name: pkg.name, version: pkg.version });
+    expect(client.getInstructions()).toBe(SERVER_INSTRUCTIONS);
+  });
+});
+
+describe("tools", () => {
+  it("are uniquely named with the mastodon_ prefix", () => {
+    const names = tools.map((t) => t.name);
+    expect(new Set(names).size).toBe(names.length);
+    for (const name of names) expect(name).toMatch(/^mastodon_[a-z]+(_[a-z]+)*$/);
+  });
+
+  it("all have a description and describe every parameter", () => {
+    for (const tool of tools) {
+      expect(tool.description?.length, tool.name).toBeGreaterThan(10);
+      const props = (tool.inputSchema.properties ?? {}) as Record<string, { description?: string }>;
+      for (const [param, schema] of Object.entries(props)) {
+        expect(schema.description, `${tool.name}.${param}`).toBeTruthy();
+      }
+    }
+  });
+
+  it("all take an optional account, except the ones that manage accounts", () => {
+    const accountless = ["mastodon_add_account", "mastodon_complete_auth", "mastodon_list_accounts"];
+    for (const tool of tools) {
+      const props = tool.inputSchema.properties ?? {};
+      const required = tool.inputSchema.required ?? [];
+      if (accountless.includes(tool.name)) {
+        expect(props, tool.name).not.toHaveProperty("account");
+      } else if (tool.name === "mastodon_remove_account") {
+        expect(required, tool.name).toContain("account");
+      } else {
+        expect(props, tool.name).toHaveProperty("account");
+        expect(required, tool.name).not.toContain("account");
+      }
+    }
+  });
+});
+
+describe("README", () => {
+  const readme = read("README.md");
+  const documented = [...new Set(readme.match(/mastodon_[a-z_]+/g))].sort();
+
+  it("documents every tool and nothing that does not exist", () => {
+    expect(documented).toEqual(tools.map((t) => t.name).sort());
+  });
+
+  it("states the right number of tools", () => {
+    const counts = [...readme.matchAll(/\b(\d+) tools\b/g)].map((m) => Number(m[1]));
+    expect(counts.length).toBeGreaterThan(0);
+    for (const count of counts) expect(count).toBe(tools.length);
+  });
+
+  it("links only to files that exist", () => {
+    const links = [...readme.matchAll(/(?:\]\(|src(?:set)?=")([^)"#:]+)[)"]/g)].map((m) => m[1]);
+    expect(links.length).toBeGreaterThan(0);
+    for (const link of links) expect(existsSync(root + link), link).toBe(true);
+  });
+});
+
+describe("package.json", () => {
+  it("is set up as an ES module with a CLI entry point", () => {
+    expect(pkg.type).toBe("module");
+    expect(pkg.bin).toEqual({ "mastodon-mcp": "dist/index.js" });
+    expect(pkg.main).toBe("dist/index.js");
+    expect(read("src/index.ts").startsWith("#!/usr/bin/env node\n")).toBe(true);
+  });
+
+  it("publishes only built output and docs", () => {
+    expect(pkg.files).toContain("dist");
+    for (const entry of pkg.files) expect(entry).not.toMatch(/^(src|test|scripts|\.forgejo|openspec)/);
+  });
+
+  it("builds before publishing", () => {
+    expect(pkg.scripts.prepublishOnly).toMatch(/build/);
+  });
+
+  it("declares every package the source imports", () => {
+    const declared = Object.keys(pkg.dependencies);
+    const imported = new Set<string>();
+    const sources = ["index", "cli", "server", "auth/store", "lib/mastodon-client", "lib/account-resolver", "lib/tool-result"];
+    const toolFiles = SERVER_SOURCE_TOOLS();
+    for (const file of [...sources.map((s) => `src/${s}.ts`), ...toolFiles]) {
+      for (const [, spec] of read(file).matchAll(/from "([^".][^"]*)"/g)) {
+        if (spec.startsWith("node:")) continue;
+        imported.add(spec.startsWith("@") ? spec.split("/").slice(0, 2).join("/") : spec.split("/")[0]);
+      }
+    }
+    expect([...imported].sort()).toEqual(declared.sort());
+  });
+});
+
+function SERVER_SOURCE_TOOLS(): string[] {
+  return [...read("src/server.ts").matchAll(/from "\.\/tools\/([a-z-]+)\.js"/g)].map((m) => `src/tools/${m[1]}.ts`);
+}

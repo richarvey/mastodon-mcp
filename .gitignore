@@ -4,3 +4,5 @@ dist/
 *.d.ts.map
 .env
 ~/.mastodon-mcp/
+coverage/
+*.tgz

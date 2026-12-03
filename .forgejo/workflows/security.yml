@@ -1,0 +1,91 @@
+# Dependency and secret scanning, on the squarecows runners.
+#
+# Beside CI rather than in it: a new advisory against a dependency is not a
+# fault in the commit being tested. Runs on every push to main and every pull
+# request, and weekly, because advisories are published for code that has not
+# changed.
+
+name: Security
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  schedule:
+    # Mondays at 06:00 UTC.
+    - cron: "0 6 * * 1"
+  workflow_dispatch:
+
+env:
+  # See ci.yml: the AWS runner is behind DNS64.
+  NODE_OPTIONS: --dns-result-order=ipv4first
+  NPM_CONFIG_UPDATE_NOTIFIER: "false"
+  NPM_CONFIG_FUND: "false"
+
+jobs:
+  dependencies:
+    name: Dependency audit
+    runs-on: [docker, linux, sqcows]
+    timeout-minutes: 10
+    container:
+      # Keep in step with ci.yml.
+      image: node:22.23.5@sha256:7c400d78797d8cbe3f6bb21d2227b86af4cd24b0014cc9f62ff989cc16de988e
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Lockfile sources
+        # Every dependency must come from registry.npmjs.org with a SHA-512
+        # integrity hash: no git URLs, other hosts or local paths.
+        run: node scripts/check-lockfile.mjs
+
+      - name: Install exactly what the lockfile says
+        # Fails if package.json and package-lock.json disagree, or a download
+        # does not match its integrity hash. No install scripts are run.
+        run: npm ci --ignore-scripts
+
+      - name: Audit shipped dependencies
+        # What users install: any known vulnerability fails, whatever its severity.
+        run: npm audit --omit=dev --audit-level=low
+
+      - name: Audit development dependencies
+        # Build and test tools never reach users: fail on high and critical only.
+        run: npm audit --audit-level=high
+
+      - name: Verify registry signatures and provenance
+        run: npm audit signatures
+
+  secrets:
+    name: Secret scan
+    runs-on: [docker, linux, sqcows]
+    timeout-minutes: 10
+    container:
+      image: node:22.23.5@sha256:7c400d78797d8cbe3f6bb21d2227b86af4cd24b0014cc9f62ff989cc16de988e
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          # gitleaks scans every commit, not just this one.
+          fetch-depth: 0
+
+      - name: Install gitleaks
+        env:
+          GITLEAKS_VERSION: "8.30.1"
+          # SHA-256 of the release archives, from gitleaks_8.30.1_checksums.txt
+          # on the release page. Update both together with GITLEAKS_VERSION.
+          GITLEAKS_SHA256_X64: "551f6fc83ea457d62a0d98237cbad105af8d557003051f41f3e7ca7b3f2470eb"
+          GITLEAKS_SHA256_ARM64: "e4a487ee7ccd7d3a7f7ec08657610aa3606637dab924210b3aee62570fb4b080"
+        run: |
+          case "$(uname -m)" in
+            aarch64|arm64) ARCH=arm64; SHA256="$GITLEAKS_SHA256_ARM64" ;;
+            *) ARCH=x64; SHA256="$GITLEAKS_SHA256_X64" ;;
+          esac
+          ARCHIVE="gitleaks_${GITLEAKS_VERSION}_linux_${ARCH}.tar.gz"
+          curl -sSfL -o "/tmp/$ARCHIVE" \
+            "https://github.com/gitleaks/gitleaks/releases/download/v${GITLEAKS_VERSION}/$ARCHIVE"
+          echo "$SHA256  /tmp/$ARCHIVE" | sha256sum -c -
+          tar xzf "/tmp/$ARCHIVE" -C /usr/local/bin gitleaks
+          gitleaks version
+
+      - name: Scan the history for secrets
+        # --redact keeps a finding's value out of the job log.
+        run: gitleaks git --no-banner --redact --verbose --exit-code 1 .

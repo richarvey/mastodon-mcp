@@ -202,9 +202,9 @@ export function registerListTools(server: McpServer, resolver: AccountResolver):
     async (params) => {
       try {
         const { client } = resolver.resolveClient(params.account);
-        await client.delete(`/api/v1/lists/${params.id}/accounts`);
+        await client.delete(`/api/v1/lists/${params.id}/accounts`, { account_ids: params.account_ids });
         return {
-          content: [{ type: "text" as const, text: `Removed account(s) from list ${params.id}.` }],
+          content: [{ type: "text" as const, text: `Removed ${params.account_ids.length} account(s) from list ${params.id}.` }],
         };
       } catch (err) {
         return {

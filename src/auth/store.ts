@@ -3,7 +3,7 @@
  * Stores account data in ~/.mastodon-mcp/accounts.json
  */
 
-import { readFile, writeFile, mkdir } from "node:fs/promises";
+import { readFile, writeFile, mkdir, chmod } from "node:fs/promises";
 import { homedir } from "node:os";
 import { join } from "node:path";
 import { createCipheriv, createDecipheriv, randomBytes, scryptSync } from "node:crypto";
@@ -29,12 +29,11 @@ interface StoreData {
   pendingOAuth?: PendingOAuth;
 }
 
-const STORE_DIR = join(homedir(), ".mastodon-mcp");
-const STORE_FILE = join(STORE_DIR, "accounts.json");
+export const STORE_DIR = join(homedir(), ".mastodon-mcp");
+export const STORE_FILE = join(STORE_DIR, "accounts.json");
 const ALGORITHM = "aes-256-gcm";
 const KEY_LENGTH = 32;
 const IV_LENGTH = 16;
-const TAG_LENGTH = 16;
 
 function deriveKey(passphrase: string, salt: Buffer): Buffer {
   return scryptSync(passphrase, salt, KEY_LENGTH);
@@ -96,10 +95,13 @@ export class AccountStore {
   }
 
   async save(): Promise<void> {
-    await mkdir(STORE_DIR, { recursive: true });
+    // Owner-only: the file holds OAuth tokens.
+    await mkdir(STORE_DIR, { recursive: true, mode: 0o700 });
     const json = JSON.stringify(this.data, null, 2);
     const encrypted = encrypt(json, this.passphrase);
-    await writeFile(STORE_FILE, encrypted, "utf8");
+    await writeFile(STORE_FILE, encrypted, { encoding: "utf8", mode: 0o600 });
+    // `mode` only applies when the file is created; tighten existing files too.
+    await chmod(STORE_FILE, 0o600);
   }
 
   getAccounts(): StoredAccount[] {

@@ -40,7 +40,7 @@ Claude:  (calls mastodon_create_status with in_reply_to_id)
 
 ## Quick start
 
-You need [Node.js](https://nodejs.org) 20 or newer.
+You need [Node.js](https://nodejs.org) 22.12 or newer.
 
 ```bash
 git clone https://code.squarecows.com/ric/mastodon-mcp.git
@@ -301,7 +301,7 @@ Not covered: the admin API, the streaming API, and push subscriptions.
 
 ## Security
 
-**Stored credentials.** OAuth tokens and app credentials are kept in `~/.mastodon-mcp/accounts.json`, encrypted with AES-256-GCM using a key derived from the passphrase.
+**Stored credentials.** OAuth tokens and app credentials are kept in `~/.mastodon-mcp/accounts.json`, readable only by your user and encrypted with AES-256-GCM using a key derived from the passphrase.
 
 > [!IMPORTANT]
 > Without `--passphrase`, the file is encrypted with a default passphrase that is in this repository's source code. That keeps tokens out of plain text but does not protect them from anyone who can read the file. Set your own passphrase if that matters to you, and use the same one every time: the store cannot be read with a different one.
@@ -325,7 +325,9 @@ npm start        # run the built server on stdio
 
 ```text
 src/
-├── index.ts               entry point, CLI options, transports
+├── index.ts               entry point
+├── cli.ts                 command-line options and transports
+├── server.ts              builds the MCP server and registers the tools
 ├── auth/store.ts          encrypted account storage
 ├── lib/
 │   ├── mastodon-client.ts HTTP client for the Mastodon API
@@ -334,7 +336,24 @@ src/
 └── tools/                 one file per group of tools
 ```
 
-Adding a tool means registering it with `server.tool(...)` in the matching file under `src/tools/`; a new group also needs registering in `src/index.ts`.
+Adding a tool means registering it with `server.tool(...)` in the matching file under `src/tools/`; a new group also needs registering in `src/server.ts`. The test suite fails until the new tool has a request test and an entry in this README.
+
+### Testing
+
+| Command | What it checks |
+| --- | --- |
+| `npm run lint` | ESLint over the source, tests and scripts |
+| `npm run typecheck` | TypeScript, including the tests |
+| `npm test` | Unit and tool tests: every tool's request to Mastodon, the OAuth flow, the encrypted store, error handling |
+| `npm run test:coverage` | The same, failing if coverage drops below the thresholds in `vitest.config.ts` |
+| `npm run test:e2e` | Builds the server, runs it as a real process and talks MCP to it over stdio and HTTP, against a mock Mastodon instance |
+| `npm run test:package` | Packs the npm tarball, checks its contents, installs it in an empty project and runs the installed command |
+| `npm run test:security` | Lockfile sources, `npm audit`, and registry signatures |
+| `npm run test:all` | Everything above |
+
+No test talks to a real Mastodon instance or touches your real `~/.mastodon-mcp`.
+
+The same checks run in [Forgejo Actions](.forgejo/workflows) on every push and pull request, on Node 22 and 24. A separate security workflow also runs weekly and scans the git history for committed secrets with [gitleaks](https://github.com/gitleaks/gitleaks).
 
 Changes are recorded in the [changelog](CHANGELOG.md).
 

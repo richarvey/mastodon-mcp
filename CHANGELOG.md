@@ -30,14 +30,23 @@ backwards compatible with older servers, which ignore the new parameters.
 - Project logo, and a rewritten README with client setup, example prompts, a full tool reference and security notes
 - Package metadata for publishing to npm: `files`, `engines`, `repository`, and a `prepublishOnly` build
 
+- Test suite: unit and tool tests (Vitest), end-to-end tests over stdio and HTTP, a packaging check, ESLint and type checks
+- Forgejo Actions workflows for CI on Node 22 and 24, and for dependency audits and secret scanning
+
 ### Changed
 
+- Node.js 22.12 or newer is now required
+- The credential file and its directory are created readable by the owner only
+- Updated the MCP SDK to 1.32 and replaced the unused Jest setup with Vitest
 - `mastodon_complete_auth` verifies credentials with `allow_nonfunctional` and reports when a newly added account is not usable yet
 - `mastodon_search` rejects empty queries locally, matching the HTTP 400 returned by Mastodon 5.0
 
 ### Fixed
 
 - `types` and `exclude_types` on `mastodon_get_notifications` were sent as `types[0]=…`, which Mastodon ignores; they are now sent as `types[]=…`
+- `mastodon_remove_list_accounts` reported success without telling Mastodon which accounts to remove
+- `mastodon_get_relationships` sent its account IDs in a form Mastodon ignores
+- The HTTP transport reused one server for every session, so a second client could not connect
 - API responses with an empty body (for example HTTP 202) no longer fail to parse
 
 ## [1.0.0] - Unreleased
