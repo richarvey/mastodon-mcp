@@ -106,8 +106,8 @@ describe("package.json", () => {
     for (const entry of pkg.files) expect(entry).not.toMatch(/^(src|test|scripts|\.forgejo|openspec)/);
   });
 
-  it("publishes publicly as @ric/mastodon-mcp, with provenance pointing at the GitHub mirror", () => {
-    expect(pkg.name).toBe("@ric/mastodon-mcp");
+  it("publishes publicly as @ric_/mastodon-mcp, with provenance pointing at the GitHub mirror", () => {
+    expect(pkg.name).toBe("@ric_/mastodon-mcp");
     expect(pkg.publishConfig).toEqual({ access: "public" });
     // npm checks provenance against this: it must name the repo the publish workflow runs in.
     expect(pkg.repository.url).toBe("git+https://github.com/richarvey/mastodon-mcp.git");

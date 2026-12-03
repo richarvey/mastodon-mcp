@@ -38,16 +38,16 @@ Claude:  (calls mastodon_create_status with in_reply_to_id)
 
 You need [Node.js](https://nodejs.org) 22.12 or newer.
 
-The server is published on npm as [`@ric/mastodon-mcp`](https://www.npmjs.com/package/@ric/mastodon-mcp). The simplest way to run it is to let your MCP client start it with `npx`:
+The server is published on npm as [`@ric_/mastodon-mcp`](https://www.npmjs.com/package/@ric_/mastodon-mcp). The simplest way to run it is to let your MCP client start it with `npx`:
 
 ```bash
-npx -y @ric/mastodon-mcp
+npx -y @ric_/mastodon-mcp
 ```
 
-Or install it once, which gives you a `mastodon-mcp` command to use in place of `npx -y @ric/mastodon-mcp`:
+Or install it once, which gives you a `mastodon-mcp` command to use in place of `npx -y @ric_/mastodon-mcp`:
 
 ```bash
-npm install -g @ric/mastodon-mcp
+npm install -g @ric_/mastodon-mcp
 ```
 
 Then point your MCP client at it (next section) and ask the assistant to add your Mastodon account.
@@ -61,14 +61,14 @@ npm install
 npm run build
 ```
 
-That produces `dist/index.js`, which is the server. In the examples below, use `node /path/to/mastodon-mcp/dist/index.js` in place of `npx -y @ric/mastodon-mcp`.
+That produces `dist/index.js`, which is the server. In the examples below, use `node /path/to/mastodon-mcp/dist/index.js` in place of `npx -y @ric_/mastodon-mcp`.
 
 ## Connecting to an MCP client
 
 ### Claude Code
 
 ```bash
-claude mcp add mastodon -- npx -y @ric/mastodon-mcp
+claude mcp add mastodon -- npx -y @ric_/mastodon-mcp
 ```
 
 ### Claude Desktop and other stdio clients
@@ -80,7 +80,7 @@ Add the server to the client's MCP configuration (for Claude Desktop, `claude_de
   "mcpServers": {
     "mastodon": {
       "command": "npx",
-      "args": ["-y", "@ric/mastodon-mcp"]
+      "args": ["-y", "@ric_/mastodon-mcp"]
     }
   }
 }
@@ -91,7 +91,7 @@ Add the server to the client's MCP configuration (for Claude Desktop, `claude_de
 Start the server yourself and connect clients to its `/mcp` endpoint:
 
 ```bash
-npx -y @ric/mastodon-mcp --transport http --port 3000
+npx -y @ric_/mastodon-mcp --transport http --port 3000
 # listening on http://localhost:3000/mcp
 ```
 

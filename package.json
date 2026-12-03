@@ -1,5 +1,5 @@
 {
-  "name": "@ric/mastodon-mcp",
+  "name": "@ric_/mastodon-mcp",
   "version": "1.1.0",
   "description": "Multi-tenant Mastodon MCP server with stdio and HTTP streaming transports",
   "type": "module",

@@ -1,4 +1,4 @@
-# Publishes @ric/mastodon-mcp to npm when a version tag (v1.2.3) arrives.
+# Publishes @ric_/mastodon-mcp to npm when a version tag (v1.2.3) arrives.
 #
 # This file runs on GitHub, not Forgejo. Development happens on
 # code.squarecows.com; its push mirror copies every commit and tag to
