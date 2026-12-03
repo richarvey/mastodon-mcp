@@ -26,6 +26,9 @@ import { registerInstanceTools } from "./tools/instance.js";
 import { registerConversationTools } from "./tools/conversations.js";
 import { registerListTools } from "./tools/lists.js";
 import { registerFilterTools } from "./tools/filters.js";
+import { registerCollectionTools } from "./tools/collections.js";
+import { registerProfileTools } from "./tools/profile.js";
+import { registerAnnualReportTools } from "./tools/annual-reports.js";
 
 const SERVER_INSTRUCTIONS = `You are connected to a Mastodon MCP server that provides tools for interacting with the Mastodon social network API.
 
@@ -43,13 +46,16 @@ This server supports multiple Mastodon accounts across different instances. Each
 
 ## Available Tool Groups
 - Account Management: add, remove, list accounts
-- Statuses: create, edit, delete, boost, favourite, bookmark toots
+- Statuses: create, edit, delete, boost, favourite, bookmark toots; quote posts and quote policies
 - Timelines: home, public, hashtag, list timelines
 - Accounts: profiles, follow, mute, block, relationships
 - Search: search accounts, statuses, hashtags
-- Notifications: list, filter, dismiss notifications
+- Notifications: list, filter, dismiss notifications, individually or grouped
 - Media: upload and manage media attachments
 - Instance: instance info, trends, custom emojis, announcements
+- Collections: public, curated lists of accounts
+- Profile: edit the profile, featured accounts and featured hashtags
+- Annual Reports: year-in-review (Wrapstodon) reports
 - Conversations: direct message conversations
 - Lists: create and manage lists
 - Filters: content filters`;
@@ -91,7 +97,7 @@ async function main(): Promise<void> {
   const server = new McpServer(
     {
       name: "mastodon-mcp",
-      version: "1.0.0",
+      version: "1.1.0",
     },
     {
       instructions: SERVER_INSTRUCTIONS,
@@ -110,6 +116,9 @@ async function main(): Promise<void> {
   registerConversationTools(server, resolver);
   registerListTools(server, resolver);
   registerFilterTools(server, resolver);
+  registerCollectionTools(server, resolver);
+  registerProfileTools(server, resolver);
+  registerAnnualReportTools(server, resolver);
 
   if (transport === "stdio") {
     const stdioTransport = new StdioServerTransport();

@@ -93,4 +93,27 @@ export function registerMediaTools(server: McpServer, resolver: AccountResolver)
       }
     },
   );
+
+  server.tool(
+    "mastodon_delete_media",
+    "Delete a media attachment that is not attached to a status (Mastodon 4.4+).",
+    {
+      id: z.string().describe("The media attachment ID"),
+      account: z.string().optional().describe("Account handle (username@instance)"),
+    },
+    async ({ id, account }) => {
+      try {
+        const { client } = resolver.resolveClient(account);
+        await client.delete(`/api/v1/media/${id}`);
+        return {
+          content: [{ type: "text" as const, text: `Media attachment ${id} deleted.` }],
+        };
+      } catch (err) {
+        return {
+          content: [{ type: "text" as const, text: `Error: ${err instanceof Error ? err.message : String(err)}` }],
+          isError: true,
+        };
+      }
+    },
+  );
 }

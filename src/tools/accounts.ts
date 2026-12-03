@@ -9,14 +9,20 @@ import { AccountResolver } from "../lib/account-resolver.js";
 export function registerAccountTools(server: McpServer, resolver: AccountResolver): void {
   server.tool(
     "mastodon_get_own_account",
-    "Get the authenticated user's account information.",
+    "Get the authenticated user's account information. On Mastodon 5.0+ the result includes a `state` object (functional, confirmed, approved, error_code, error).",
     {
+      allow_nonfunctional: z
+        .boolean()
+        .optional()
+        .describe("Return account data even if the account is not usable yet, e.g. pending e-mail confirmation or approval (Mastodon 5.0+)"),
       account: z.string().optional().describe("Account handle (username@instance)"),
     },
-    async ({ account }) => {
+    async ({ account, allow_nonfunctional }) => {
       try {
         const { client } = resolver.resolveClient(account);
-        const result = await client.get<Record<string, unknown>>("/api/v1/accounts/verify_credentials");
+        const result = await client.get<Record<string, unknown>>("/api/v1/accounts/verify_credentials", {
+          allow_nonfunctional,
+        });
         return {
           content: [{ type: "text" as const, text: JSON.stringify(result, null, 2) }],
         };
@@ -84,6 +90,7 @@ export function registerAccountTools(server: McpServer, resolver: AccountResolve
       pinned: z.boolean().optional().describe("Only show pinned statuses"),
       exclude_replies: z.boolean().optional().describe("Exclude replies"),
       exclude_reblogs: z.boolean().optional().describe("Exclude reblogs"),
+      exclude_direct: z.boolean().optional().describe("Exclude direct (private mention) statuses (Mastodon 4.6+)"),
       max_id: z.string().optional().describe("Return results older than this ID"),
       since_id: z.string().optional().describe("Return results newer than this ID"),
       limit: z.number().optional().describe("Maximum number of results (default 20, max 40)"),
@@ -97,6 +104,7 @@ export function registerAccountTools(server: McpServer, resolver: AccountResolve
           pinned: params.pinned,
           exclude_replies: params.exclude_replies,
           exclude_reblogs: params.exclude_reblogs,
+          exclude_direct: params.exclude_direct,
           max_id: params.max_id,
           since_id: params.since_id,
           limit: params.limit,

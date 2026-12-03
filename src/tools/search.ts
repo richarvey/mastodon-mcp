@@ -11,7 +11,7 @@ export function registerSearchTools(server: McpServer, resolver: AccountResolver
     "mastodon_search",
     "Search for accounts, statuses, or hashtags.",
     {
-      q: z.string().describe("The search query"),
+      q: z.string().describe("The search query (must not be empty)"),
       type: z
         .enum(["accounts", "statuses", "hashtags"])
         .optional()
@@ -27,6 +27,13 @@ export function registerSearchTools(server: McpServer, resolver: AccountResolver
       account: z.string().optional().describe("Account handle (username@instance)"),
     },
     async (params) => {
+      // Mastodon 5.0 rejects empty search queries with HTTP 400; fail early with a clear message.
+      if (params.q.trim() === "") {
+        return {
+          content: [{ type: "text" as const, text: "Error: the search query `q` must not be empty." }],
+          isError: true,
+        };
+      }
       try {
         const { client } = resolver.resolveClient(params.account);
         const result = await client.get<Record<string, unknown>>("/api/v2/search", {

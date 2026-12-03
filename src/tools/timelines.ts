@@ -9,8 +9,12 @@ import { AccountResolver } from "../lib/account-resolver.js";
 export function registerTimelineTools(server: McpServer, resolver: AccountResolver): void {
   server.tool(
     "mastodon_get_timeline_home",
-    "Get the home timeline.",
+    "Get the home timeline. The exclude_* filters are applied server-side and require Mastodon 5.0+ (ignored by older servers).",
     {
+      exclude_direct: z.boolean().optional().describe("Exclude direct (private mention) statuses (Mastodon 5.0+)"),
+      exclude_reblogs: z.boolean().optional().describe("Exclude boosts (Mastodon 5.0+)"),
+      exclude_quotes: z.boolean().optional().describe("Exclude quote posts (Mastodon 5.0+)"),
+      exclude_replies: z.boolean().optional().describe("Exclude replies (Mastodon 5.0+)"),
       max_id: z.string().optional().describe("Return results older than this ID"),
       since_id: z.string().optional().describe("Return results newer than this ID"),
       min_id: z.string().optional().describe("Return results immediately newer than this ID"),
@@ -21,6 +25,10 @@ export function registerTimelineTools(server: McpServer, resolver: AccountResolv
       try {
         const { client } = resolver.resolveClient(params.account);
         const result = await client.get<unknown[]>("/api/v1/timelines/home", {
+          exclude_direct: params.exclude_direct,
+          exclude_reblogs: params.exclude_reblogs,
+          exclude_quotes: params.exclude_quotes,
+          exclude_replies: params.exclude_replies,
           max_id: params.max_id,
           since_id: params.since_id,
           min_id: params.min_id,

@@ -10,14 +10,47 @@ import { MastodonClient } from "../lib/mastodon-client.js";
 const REDIRECT_URI = "urn:ietf:wg:oauth:2.0:oob";
 const SCOPES = "read write follow push";
 
+/** Mastodon API version (`api_versions.mastodon`) that introduced sign-up through OAuth, i.e. Mastodon 5.0. */
+const SIGNUP_API_VERSION = 12;
+
+/** `state` attribute of the CredentialAccount entity (Mastodon 5.0+). */
+interface AccountState {
+  functional: boolean;
+  confirmed: boolean;
+  approved: boolean;
+  error_code: string | null;
+  error: string | null;
+}
+
+async function getMastodonApiVersion(instanceUrl: string): Promise<number | undefined> {
+  try {
+    const info = await MastodonClient.unauthenticated<{
+      api_versions?: { mastodon?: number };
+    }>(instanceUrl, "GET", "/api/v2/instance");
+    return info.api_versions?.mastodon;
+  } catch {
+    return undefined;
+  }
+}
+
+function describeAccountState(state?: AccountState): string {
+  if (!state || state.functional) return "";
+  const reason = state.error ?? state.error_code ?? "unknown reason";
+  return `\n\nNote: this account is not usable yet (${reason}). Most tools will fail until that is resolved; check progress with mastodon_get_own_account and allow_nonfunctional set to true.`;
+}
+
 export function registerAccountManagementTools(server: McpServer, store: AccountStore): void {
   server.tool(
     "mastodon_add_account",
-    "Start adding a Mastodon account. Registers an app on the instance and returns an authorization URL for the user to visit.",
+    "Start adding a Mastodon account. Registers an app on the instance and returns an authorization URL for the user to visit. Set `signup` to create a brand new account on the instance instead of logging in to an existing one (Mastodon 5.0+).",
     {
       instance: z.string().describe("The Mastodon instance URL (e.g., mastodon.social)"),
+      signup: z
+        .boolean()
+        .optional()
+        .describe("Send the user to the instance's sign-up page instead of the log-in page (OAuth `prompt=create`, requires Mastodon 5.0+)"),
     },
-    async ({ instance }) => {
+    async ({ instance, signup }) => {
       const instanceUrl = instance.startsWith("http") ? instance : `https://${instance}`;
 
       try {
@@ -32,7 +65,18 @@ export function registerAccountManagementTools(server: McpServer, store: Account
           website: "https://codeberg.org/ric_harvey/mastodon-mcp",
         });
 
-        const authUrl = `${instanceUrl}/oauth/authorize?client_id=${app.client_id}&scope=${encodeURIComponent(SCOPES)}&redirect_uri=${encodeURIComponent(REDIRECT_URI)}&response_type=code`;
+        const authUrl = `${instanceUrl}/oauth/authorize?client_id=${app.client_id}&scope=${encodeURIComponent(SCOPES)}&redirect_uri=${encodeURIComponent(REDIRECT_URI)}&response_type=code${signup ? "&prompt=create" : ""}`;
+
+        // Sign-up through the OAuth flow arrived with Mastodon 5.0 (API version 12).
+        // Older servers ignore `prompt=create` and show the normal log-in page.
+        let signupNote = "";
+        if (signup) {
+          const apiVersion = await getMastodonApiVersion(instanceUrl);
+          signupNote =
+            apiVersion !== undefined && apiVersion >= SIGNUP_API_VERSION
+              ? "\n\nThis link opens the instance's sign-up page. The new account may need e-mail confirmation or moderator approval before it can be used."
+              : `\n\nNote: ${instanceUrl} does not appear to support sign-up through OAuth (needs Mastodon 5.0+), so this link will most likely show the normal log-in page.`;
+        }
 
         store.setPendingOAuth({
           instance: instanceUrl,
@@ -47,7 +91,7 @@ export function registerAccountManagementTools(server: McpServer, store: Account
           content: [
             {
               type: "text" as const,
-              text: `App registered on ${instanceUrl}.\n\nPlease visit this URL to authorize:\n${authUrl}\n\nAfter authorizing, you'll receive a code. Use mastodon_complete_auth with that code to finish setup.`,
+              text: `App registered on ${instanceUrl}.\n\nPlease visit this URL to authorize:\n${authUrl}${signupNote}\n\nAfter authorizing, you'll receive a code. Use mastodon_complete_auth with that code to finish setup.`,
             },
           ],
         };
@@ -102,8 +146,12 @@ export function registerAccountManagementTools(server: McpServer, store: Account
           instanceUrl: pending.instance,
           accessToken: token.access_token,
         });
-        const account = await client.get<{ username: string }>(
+        // `allow_nonfunctional` (Mastodon 5.0+) lets this succeed for accounts that were just
+        // created through the OAuth sign-up flow and are still pending confirmation or approval.
+        // Older servers ignore the parameter.
+        const account = await client.get<{ username: string; state?: AccountState }>(
           "/api/v1/accounts/verify_credentials",
+          { allow_nonfunctional: true },
         );
 
         store.addAccount({
@@ -121,7 +169,7 @@ export function registerAccountManagementTools(server: McpServer, store: Account
           content: [
             {
               type: "text" as const,
-              text: `Successfully authenticated as ${handle}. Account added.`,
+              text: `Successfully authenticated as ${handle}. Account added.${describeAccountState(account.state)}`,
             },
           ],
         };

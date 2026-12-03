@@ -14,6 +14,25 @@ export interface PaginationParams {
   limit?: number;
 }
 
+export type QueryValue = string | number | boolean | undefined | string[];
+export type QueryParams = Record<string, QueryValue>;
+
+/** Append query parameters to a URL. Arrays use the `key[]=value` form that Mastodon (Rails) expects. */
+function appendQuery(url: string, params?: QueryParams): string {
+  if (!params) return url;
+  const searchParams = new URLSearchParams();
+  for (const [key, value] of Object.entries(params)) {
+    if (value === undefined) continue;
+    if (Array.isArray(value)) {
+      for (const item of value) searchParams.append(`${key}[]`, item);
+    } else {
+      searchParams.set(key, String(value));
+    }
+  }
+  const qs = searchParams.toString();
+  return qs ? `${url}?${qs}` : url;
+}
+
 export class MastodonApiError extends Error {
   constructor(
     public status: number,
@@ -48,23 +67,12 @@ export class MastodonClient {
     method: string,
     path: string,
     options?: {
-      params?: Record<string, string | number | boolean | undefined>;
+      params?: QueryParams;
       body?: Record<string, unknown>;
       formData?: FormData;
     },
   ): Promise<T> {
-    let url = `${this.baseUrl}${path}`;
-
-    if (options?.params) {
-      const searchParams = new URLSearchParams();
-      for (const [key, value] of Object.entries(options.params)) {
-        if (value !== undefined) {
-          searchParams.set(key, String(value));
-        }
-      }
-      const qs = searchParams.toString();
-      if (qs) url += `?${qs}`;
-    }
+    const url = appendQuery(`${this.baseUrl}${path}`, options?.params);
 
     const fetchOptions: RequestInit = {
       method,
@@ -86,16 +94,18 @@ export class MastodonClient {
       throw new MastodonApiError(response.status, response.statusText, body);
     }
 
-    if (response.status === 204) {
+    // Some endpoints answer with an empty body (204, 202, or a bare 200).
+    const text = await response.text();
+    if (text.trim() === "") {
       return {} as T;
     }
 
-    return (await response.json()) as T;
+    return JSON.parse(text) as T;
   }
 
   async get<T>(
     path: string,
-    params?: Record<string, string | number | boolean | undefined>,
+    params?: QueryParams,
   ): Promise<T> {
     return this.request<T>("GET", path, { params });
   }
@@ -103,7 +113,7 @@ export class MastodonClient {
   async post<T>(
     path: string,
     body?: Record<string, unknown>,
-    params?: Record<string, string | number | boolean | undefined>,
+    params?: QueryParams,
   ): Promise<T> {
     return this.request<T>("POST", path, { body, params });
   }
@@ -122,8 +132,12 @@ export class MastodonClient {
     return this.request<T>("PATCH", path, { body });
   }
 
-  async delete<T>(path: string): Promise<T> {
-    return this.request<T>("DELETE", path);
+  async delete<T>(path: string, params?: QueryParams): Promise<T> {
+    return this.request<T>("DELETE", path, { params });
+  }
+
+  async patchForm<T>(path: string, formData: FormData): Promise<T> {
+    return this.request<T>("PATCH", path, { formData });
   }
 
   async postForm<T>(path: string, formData: FormData): Promise<T> {

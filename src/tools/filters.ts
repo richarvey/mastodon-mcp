@@ -61,9 +61,9 @@ export function registerFilterTools(server: McpServer, resolver: AccountResolver
         .array(z.enum(["home", "notifications", "public", "thread", "account"]))
         .describe("Where the filter should be applied"),
       filter_action: z
-        .enum(["warn", "hide"])
+        .enum(["warn", "hide", "blur"])
         .optional()
-        .describe("Action to take (warn or hide, default warn)"),
+        .describe("Action to take: warn, hide, or blur media (blur needs Mastodon 4.4+; default warn)"),
       expires_in: z.number().optional().describe("Filter expiry in seconds (null for permanent)"),
       keywords: z
         .array(
@@ -115,9 +115,9 @@ export function registerFilterTools(server: McpServer, resolver: AccountResolver
         .optional()
         .describe("Where the filter should be applied"),
       filter_action: z
-        .enum(["warn", "hide"])
+        .enum(["warn", "hide", "blur"])
         .optional()
-        .describe("Action to take"),
+        .describe("Action to take: warn, hide, or blur media (blur needs Mastodon 4.4+)"),
       expires_in: z.number().optional().describe("Filter expiry in seconds"),
       account: z.string().optional().describe("Account handle (username@instance)"),
     },

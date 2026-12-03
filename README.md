@@ -1,46 +1,67 @@
-# mastodon-mcp
+<h1 align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="assets/logo-dark.svg">
+    <source media="(prefers-color-scheme: light)" srcset="assets/logo-light.svg">
+    <img alt="mastodon-mcp" src="assets/logo-light.svg" width="431">
+  </picture>
+</h1>
 
-A multi-tenant [Model Context Protocol (MCP)](https://modelcontextprotocol.io) server for the [Mastodon](https://joinmastodon.org) social network API. Supports both stdio and HTTP streaming transports.
+**Give your AI assistant a Mastodon account.** `mastodon-mcp` is a [Model Context Protocol](https://modelcontextprotocol.io) server that lets Claude, or any other MCP client, read timelines, post, search, manage notifications and curate your profile on any [Mastodon](https://joinmastodon.org) instance.
 
-## Features
+- **95 tools** covering the Mastodon client API, up to date with **Mastodon 5.0**
+- **Multiple accounts** across different instances, side by side
+- **stdio and streamable HTTP** transports
+- **No API keys to paste**: accounts are added through Mastodon's own OAuth flow
+- **One runtime dependency**: the official MCP SDK
 
-- **Multi-tenant**: Connect multiple Mastodon accounts across different instances
-- **Account disambiguation**: Automatic account selection for single-account setups; prompts for clarification with multiple accounts
-- **Dual transport**: stdio (for Claude Code, etc.) and HTTP streaming (for web clients)
-- **Full API coverage**: Statuses, timelines, accounts, search, notifications, media, instance info, conversations, lists, and filters
-- **Secure credential storage**: Encrypted JSON file for OAuth tokens
-- **OAuth flow**: Per-instance app registration with out-of-band (OOB) code entry
+```text
+You:     What have I missed on Mastodon this morning? Skip the boosts.
+Claude:  (calls mastodon_get_timeline_home with exclude_reblogs)
+         Here's a summary of the 23 new posts on your home timeline…
 
-## Installation
+You:     Reply to the one about the Forgejo release and say thanks.
+Claude:  (calls mastodon_create_status with in_reply_to_id)
+         Posted: https://mastodon.social/@you/1155…
+```
+
+## Contents
+
+- [Quick start](#quick-start)
+- [Connecting to an MCP client](#connecting-to-an-mcp-client)
+- [Adding a Mastodon account](#adding-a-mastodon-account)
+- [Things to try](#things-to-try)
+- [Using several accounts](#using-several-accounts)
+- [Command-line options](#command-line-options)
+- [Tool reference](#tool-reference)
+- [Mastodon compatibility](#mastodon-compatibility)
+- [Security](#security)
+- [Development](#development)
+- [License](#license)
+
+## Quick start
+
+You need [Node.js](https://nodejs.org) 20 or newer.
 
 ```bash
+git clone https://code.squarecows.com/ric/mastodon-mcp.git
+cd mastodon-mcp
 npm install
 npm run build
 ```
 
-## Usage
+That produces `dist/index.js`, which is the server. Point your MCP client at it (next section), then ask the assistant to add your Mastodon account.
 
-### stdio transport (default)
+## Connecting to an MCP client
 
-```bash
-node dist/index.js
-```
-
-### HTTP streaming transport
+### Claude Code
 
 ```bash
-node dist/index.js --transport http --port 3000
+claude mcp add mastodon -- node /path/to/mastodon-mcp/dist/index.js
 ```
 
-### With encryption passphrase
+### Claude Desktop and other stdio clients
 
-```bash
-node dist/index.js --passphrase "your-secret-passphrase"
-```
-
-## Claude Code Configuration
-
-Add to your Claude Code `settings.json`:
+Add the server to the client's MCP configuration (for Claude Desktop, `claude_desktop_config.json`):
 
 ```json
 {
@@ -53,76 +74,272 @@ Add to your Claude Code `settings.json`:
 }
 ```
 
-## Getting Started
+### Streamable HTTP
 
-1. Start the server
-2. Use `mastodon_add_account` with your instance URL (e.g., `mastodon.social`)
-3. Visit the authorization URL provided
-4. Use `mastodon_complete_auth` with the authorization code
+Start the server yourself and connect clients to its `/mcp` endpoint:
 
-## Available Tools
+```bash
+node dist/index.js --transport http --port 3000
+# listening on http://localhost:3000/mcp
+```
 
-### Account Management
-- `mastodon_add_account` - Start OAuth flow to add an account
-- `mastodon_complete_auth` - Complete OAuth with authorization code
-- `mastodon_list_accounts` - List configured accounts
-- `mastodon_remove_account` - Remove an account
+```bash
+claude mcp add --transport http mastodon http://localhost:3000/mcp
+```
 
-### Statuses
-- `mastodon_create_status` - Create a toot (with polls, media, scheduling)
-- `mastodon_get_status` / `mastodon_delete_status` / `mastodon_edit_status`
-- `mastodon_boost_status` / `mastodon_unboost_status`
-- `mastodon_favourite_status` / `mastodon_unfavourite_status`
-- `mastodon_bookmark_status` / `mastodon_unbookmark_status`
-- `mastodon_get_status_context`
-- `mastodon_list_scheduled_statuses` / `mastodon_cancel_scheduled_status`
+The HTTP transport has no authentication of its own. Read [Security](#security) before exposing it beyond your own machine.
 
-### Timelines
-- `mastodon_get_timeline_home` / `mastodon_get_timeline_public`
-- `mastodon_get_timeline_hashtag` / `mastodon_get_timeline_list`
+## Adding a Mastodon account
 
-### Accounts
-- `mastodon_get_own_account` / `mastodon_get_account` / `mastodon_lookup_account`
-- `mastodon_get_account_statuses`
-- `mastodon_follow_account` / `mastodon_unfollow_account`
-- `mastodon_mute_account` / `mastodon_unmute_account`
-- `mastodon_block_account` / `mastodon_unblock_account`
-- `mastodon_get_relationships`
-- `mastodon_get_followers` / `mastodon_get_following`
+Accounts are added from inside the conversation. Ask your assistant something like *"add my Mastodon account on mastodon.social"* and it will walk through these steps:
 
-### Search
-- `mastodon_search` - Search accounts, statuses, hashtags
+1. **`mastodon_add_account`** registers the app on your instance and returns an authorization link.
+2. **You open the link**, log in, approve access, and copy the code Mastodon shows you.
+3. **`mastodon_complete_auth`** exchanges that code for an access token and stores the account.
 
-### Notifications
-- `mastodon_get_notifications` / `mastodon_get_notification`
-- `mastodon_dismiss_notification` / `mastodon_clear_notifications`
+After that the account is remembered between sessions. `mastodon_list_accounts` shows what is configured, and `mastodon_remove_account` revokes the token and forgets the account.
 
-### Media
-- `mastodon_upload_media` / `mastodon_update_media` / `mastodon_get_media`
+Don't have an account yet? On Mastodon 5.0+ instances, `mastodon_add_account` with `signup: true` sends you to the instance's sign-up page instead of the log-in page. The account can be added straight away, and the server tells you if it is still waiting for e-mail confirmation or moderator approval.
 
-### Instance
-- `mastodon_get_instance`
-- `mastodon_get_trending_tags` / `mastodon_get_trending_statuses`
-- `mastodon_get_custom_emojis` / `mastodon_get_announcements`
-- `mastodon_get_directory`
+The app requests the `read`, `write`, `follow` and `push` scopes.
 
-### Conversations
-- `mastodon_get_conversations` / `mastodon_delete_conversation`
-- `mastodon_mark_conversation_read`
+## Things to try
 
-### Lists
-- `mastodon_get_lists` / `mastodon_get_list`
-- `mastodon_create_list` / `mastodon_update_list` / `mastodon_delete_list`
-- `mastodon_get_list_accounts` / `mastodon_add_list_accounts` / `mastodon_remove_list_accounts`
+- *"Summarise my home timeline since yesterday, without boosts or replies."*
+- *"Who mentioned me this week? Group the notifications."*
+- *"Post this photo with alt text describing it, visible to followers only."*
+- *"Quote that post and add my thoughts, but only let followers quote mine."*
+- *"Find people posting about #selfhosting and put the interesting ones in a list."*
+- *"Create a collection called 'Rust folks' with these five accounts."*
+- *"Mute any post that mentions the election for the next 7 days."*
+- *"Update my bio and add my blog to my profile fields."*
+- *"Schedule this announcement for 9am on Monday."*
 
-### Filters
-- `mastodon_get_filters` / `mastodon_get_filter`
-- `mastodon_create_filter` / `mastodon_update_filter` / `mastodon_delete_filter`
+## Using several accounts
 
-## Credential Storage
+Every tool that talks to Mastodon accepts an optional `account` parameter in `username@instance` form, for example `ric@mastodon.social`.
 
-Credentials are stored in `~/.mastodon-mcp/accounts.json`, encrypted with AES-256-GCM. Use the `--passphrase` flag to set a custom encryption key.
+- With **one** account configured, it is used automatically.
+- With **several**, a call without `account` returns an error listing the available handles, so the assistant can ask you which one you mean rather than guess.
+
+Accounts can live on any Mastodon-compatible instance; nothing is tied to a particular server.
+
+## Command-line options
+
+| Option | Default | Description |
+| --- | --- | --- |
+| `--transport <stdio\|http>` | `stdio` | How clients connect to the server. |
+| `--port <number>` | `3000` | Port for the HTTP transport. |
+| `--passphrase <text>` | built-in default | Passphrase used to encrypt stored credentials. See [Security](#security). |
+
+## Tool reference
+
+All 95 tools, grouped by area. Each returns the Mastodon API's JSON response, so entity fields are the ones in the [Mastodon API documentation](https://docs.joinmastodon.org/api/).
+
+<details>
+<summary><strong>Account management</strong> (4): connect and disconnect accounts</summary>
+
+| Tool | What it does |
+| --- | --- |
+| `mastodon_add_account` | Start the OAuth flow for an instance (`signup: true` to create a new account, Mastodon 5.0+) |
+| `mastodon_complete_auth` | Finish the OAuth flow with the authorization code |
+| `mastodon_list_accounts` | List configured accounts |
+| `mastodon_remove_account` | Revoke the token and remove an account |
+
+</details>
+
+<details>
+<summary><strong>Statuses</strong> (16): post, edit, interact, quote</summary>
+
+| Tool | What it does |
+| --- | --- |
+| `mastodon_create_status` | Post a status: text, media, polls, content warnings, scheduling, replies and quotes |
+| `mastodon_get_status` | Get a status by ID |
+| `mastodon_edit_status` | Edit a status |
+| `mastodon_delete_status` | Delete a status, optionally with its media |
+| `mastodon_get_status_context` | Get the thread around a status |
+| `mastodon_boost_status` / `mastodon_unboost_status` | Boost or undo a boost |
+| `mastodon_favourite_status` / `mastodon_unfavourite_status` | Favourite or undo a favourite |
+| `mastodon_bookmark_status` / `mastodon_unbookmark_status` | Bookmark or remove a bookmark |
+| `mastodon_list_scheduled_statuses` | List scheduled statuses |
+| `mastodon_cancel_scheduled_status` | Cancel a scheduled status |
+| `mastodon_get_status_quotes` | List statuses quoting one of yours (4.5+) |
+| `mastodon_revoke_status_quote` | Detach someone's quote from your status (4.5+) |
+| `mastodon_set_status_quote_policy` | Change who may quote a status (4.5+) |
+
+</details>
+
+<details>
+<summary><strong>Timelines</strong> (4): read feeds</summary>
+
+| Tool | What it does |
+| --- | --- |
+| `mastodon_get_timeline_home` | Home timeline, with server-side filters for boosts, replies, quotes and direct posts (5.0+) |
+| `mastodon_get_timeline_public` | Local or federated public timeline |
+| `mastodon_get_timeline_hashtag` | Posts for a hashtag |
+| `mastodon_get_timeline_list` | Posts from a list |
+
+</details>
+
+<details>
+<summary><strong>Accounts</strong> (13): look people up and manage relationships</summary>
+
+| Tool | What it does |
+| --- | --- |
+| `mastodon_get_own_account` | The authenticated account, including its state on 5.0+ |
+| `mastodon_get_account` | Get an account by ID |
+| `mastodon_lookup_account` | Find an account by handle |
+| `mastodon_get_account_statuses` | Posts by an account |
+| `mastodon_get_followers` / `mastodon_get_following` | Who follows an account, and who it follows |
+| `mastodon_get_relationships` | Your relationship to one or more accounts |
+| `mastodon_follow_account` / `mastodon_unfollow_account` | Follow or unfollow |
+| `mastodon_mute_account` / `mastodon_unmute_account` | Mute or unmute |
+| `mastodon_block_account` / `mastodon_unblock_account` | Block or unblock |
+
+</details>
+
+<details>
+<summary><strong>Profile</strong> (10): edit your profile and what it features</summary>
+
+| Tool | What it does |
+| --- | --- |
+| `mastodon_get_profile` | Your profile as raw text, ready for editing (4.6+) |
+| `mastodon_update_profile` | Update name, bio, fields, avatar, header and profile settings (4.6+) |
+| `mastodon_delete_profile_avatar` / `mastodon_delete_profile_header` | Remove the avatar or header (4.6+) |
+| `mastodon_get_endorsements` | Accounts featured on a profile |
+| `mastodon_endorse_account` / `mastodon_unendorse_account` | Feature an account on your profile, or stop (4.4+) |
+| `mastodon_get_featured_tags` | Hashtags featured on your profile |
+| `mastodon_feature_tag` / `mastodon_unfeature_tag` | Feature a hashtag on your profile, or stop (4.4+) |
+
+</details>
+
+<details>
+<summary><strong>Notifications</strong> (9): individual and grouped</summary>
+
+| Tool | What it does |
+| --- | --- |
+| `mastodon_get_notifications` | List notifications, filtered by type |
+| `mastodon_get_notification` | Get one notification |
+| `mastodon_dismiss_notification` | Dismiss one notification |
+| `mastodon_clear_notifications` | Clear all notifications |
+| `mastodon_get_grouped_notifications` | Notifications grouped as the web interface shows them (4.3+) |
+| `mastodon_get_notification_group` | Get one group (4.3+) |
+| `mastodon_get_notification_group_accounts` | Everyone behind a group (4.3+) |
+| `mastodon_dismiss_notification_group` | Dismiss a whole group (4.3+) |
+| `mastodon_get_unread_notification_count` | Number of unread notification groups (4.3+) |
+
+</details>
+
+<details>
+<summary><strong>Collections</strong> (9): public, curated lists of accounts (4.6+)</summary>
+
+| Tool | What it does |
+| --- | --- |
+| `mastodon_get_account_collections` | Collections created by an account |
+| `mastodon_get_account_in_collections` | Collections an account is featured in |
+| `mastodon_get_collection` | A collection with its accounts |
+| `mastodon_create_collection` / `mastodon_update_collection` / `mastodon_delete_collection` | Manage your collections |
+| `mastodon_add_collection_item` / `mastodon_remove_collection_item` | Add or remove an account |
+| `mastodon_revoke_collection_item` | Take yourself out of someone else's collection |
+
+</details>
+
+<details>
+<summary><strong>Lists</strong> (8): private lists for your own timelines</summary>
+
+| Tool | What it does |
+| --- | --- |
+| `mastodon_get_lists` / `mastodon_get_list` | List your lists, or get one |
+| `mastodon_create_list` / `mastodon_update_list` / `mastodon_delete_list` | Manage lists |
+| `mastodon_get_list_accounts` | Accounts in a list |
+| `mastodon_add_list_accounts` / `mastodon_remove_list_accounts` | Add or remove accounts |
+
+</details>
+
+<details>
+<summary><strong>Search, media, filters, conversations</strong> (13)</summary>
+
+| Tool | What it does |
+| --- | --- |
+| `mastodon_search` | Search accounts, statuses and hashtags |
+| `mastodon_upload_media` | Upload a local file, with alt text and focal point |
+| `mastodon_update_media` / `mastodon_get_media` / `mastodon_delete_media` | Manage an uploaded attachment |
+| `mastodon_get_filters` / `mastodon_get_filter` | List content filters, or get one |
+| `mastodon_create_filter` / `mastodon_update_filter` / `mastodon_delete_filter` | Manage filters that warn, hide or blur |
+| `mastodon_get_conversations` | Direct message conversations |
+| `mastodon_mark_conversation_read` / `mastodon_delete_conversation` | Mark a conversation read, or remove it |
+
+</details>
+
+<details>
+<summary><strong>Instance and annual reports</strong> (9)</summary>
+
+| Tool | What it does |
+| --- | --- |
+| `mastodon_get_instance` | Instance details, limits and API version |
+| `mastodon_get_trending_tags` / `mastodon_get_trending_statuses` | What is trending |
+| `mastodon_get_custom_emojis` | The instance's custom emoji |
+| `mastodon_get_announcements` | Announcements from the admins |
+| `mastodon_get_directory` | The profile directory |
+| `mastodon_get_annual_report_state` | Whether a year-in-review report exists or can be generated (4.6+) |
+| `mastodon_generate_annual_report` | Request generation of a report (4.6+) |
+| `mastodon_get_annual_report` | Get a generated report (4.6+) |
+
+</details>
+
+## Mastodon compatibility
+
+The server targets the **Mastodon 5.0.0** API (API version 12) and stays usable on older 4.x instances:
+
+- Parameters marked with a minimum version are ignored by older servers.
+- Tools marked with a minimum version return the instance's own error there, usually a 404.
+- Accounts added with an earlier version of this server keep working. The scopes they were granted already cover the newer endpoints.
+
+Other software that implements the Mastodon API should work for the endpoints it supports.
+
+Not covered: the admin API, the streaming API, and push subscriptions.
+
+## Security
+
+**Stored credentials.** OAuth tokens and app credentials are kept in `~/.mastodon-mcp/accounts.json`, encrypted with AES-256-GCM using a key derived from the passphrase.
+
+> [!IMPORTANT]
+> Without `--passphrase`, the file is encrypted with a default passphrase that is in this repository's source code. That keeps tokens out of plain text but does not protect them from anyone who can read the file. Set your own passphrase if that matters to you, and use the same one every time: the store cannot be read with a different one.
+
+A passphrase given on the command line is visible in the process list and in your client's configuration file.
+
+**HTTP transport.** The HTTP server has no authentication and listens on all network interfaces. Anyone who can reach the port can act as every configured Mastodon account. Keep it on a trusted machine, or put it behind a firewall or an authenticating reverse proxy.
+
+**What the assistant can do.** Once an account is connected, the assistant can post, follow, block and delete on your behalf. Use your client's tool-approval settings if you want to confirm those actions.
+
+**Revoking access.** `mastodon_remove_account` revokes the token. You can also revoke it yourself under *Preferences → Account → Authorized apps* on your instance.
+
+## Development
+
+```bash
+npm install
+npm run dev      # recompile on change
+npm run build    # one-off build into dist/
+npm start        # run the built server on stdio
+```
+
+```text
+src/
+├── index.ts               entry point, CLI options, transports
+├── auth/store.ts          encrypted account storage
+├── lib/
+│   ├── mastodon-client.ts HTTP client for the Mastodon API
+│   ├── account-resolver.ts picks the account for each tool call
+│   └── tool-result.ts     helpers for building tool results
+└── tools/                 one file per group of tools
+```
+
+Adding a tool means registering it with `server.tool(...)` in the matching file under `src/tools/`; a new group also needs registering in `src/index.ts`.
+
+Changes are recorded in the [changelog](CHANGELOG.md).
 
 ## License
 
 MIT
+
+Mastodon and the Mastodon logo are trade marks of Mastodon GmbH. This project is not affiliated with or endorsed by Mastodon GmbH.
