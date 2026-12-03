@@ -176,6 +176,15 @@ describe("server.json (MCP Registry listing)", () => {
   });
 });
 
+describe("glama.json (Glama directory ownership)", () => {
+  it("names the owner of the GitHub repo as a maintainer", () => {
+    const glama = JSON.parse(read("glama.json"));
+    expect(glama.$schema).toBe("https://glama.ai/mcp/schemas/server.json");
+    const owner = new URL(pkg.repository.url.replace(/^git\+/, "")).pathname.split("/")[1];
+    expect(glama.maintainers).toContain(owner);
+  });
+});
+
 describe("package.json", () => {
   it("is set up as an ES module with a CLI entry point", () => {
     expect(pkg.type).toBe("module");
