@@ -388,6 +388,7 @@ Releases are published to npm from GitHub, because npm's [trusted publishing](ht
    ```
 
 3. The push mirror copies the tag to [github.com/richarvey/mastodon-mcp](https://github.com/richarvey/mastodon-mcp), where [`.github/workflows/publish.yml`](.github/workflows/publish.yml) checks the tag matches the version, runs `npm run test:all`, publishes to npm, then lists the new version in the official [MCP Registry](https://registry.modelcontextprotocol.io) as `io.github.richarvey/mastodon-mcp`.
+4. If the npm or registry step fails, fix the cause on `main` and run the workflow from GitHub's Actions tab (*Publish to npm and the MCP Registry → Run workflow*). It skips whatever is already published and finishes the rest.
 
 ## License
 
