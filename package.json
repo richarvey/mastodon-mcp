@@ -31,12 +31,19 @@
     "prepublishOnly": "npm run build"
   },
   "keywords": [
-    "mastodon",
     "mcp",
+    "mcp-server",
     "model-context-protocol",
+    "mastodon",
+    "mastodon-api",
     "fediverse",
     "activitypub",
-    "claude"
+    "claude",
+    "claude-code",
+    "ai-agents",
+    "llm",
+    "social-media",
+    "decentralized"
   ],
   "license": "MIT",
   "author": "Ric Harvey",
