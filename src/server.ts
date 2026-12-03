@@ -2,9 +2,10 @@
  * Builds the MCP server: its instructions and every Mastodon tool.
  */
 
-import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
+import { McpServer, type RegisteredTool } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { AccountStore } from "./auth/store.js";
 import { AccountResolver } from "./lib/account-resolver.js";
+import { TOOL_ANNOTATIONS } from "./lib/tool-annotations.js";
 import { registerAccountManagementTools } from "./tools/account-management.js";
 import { registerStatusTools } from "./tools/statuses.js";
 import { registerTimelineTools } from "./tools/timelines.js";
@@ -61,6 +62,7 @@ export function createMastodonServer(store: AccountStore): McpServer {
     { name: SERVER_NAME, version: SERVER_VERSION },
     { instructions: SERVER_INSTRUCTIONS },
   );
+  annotateTools(server);
 
   registerAccountManagementTools(server, store);
   registerStatusTools(server, resolver);
@@ -78,4 +80,21 @@ export function createMastodonServer(store: AccountStore): McpServer {
   registerAnnualReportTools(server, resolver);
 
   return server;
+}
+
+/**
+ * Give every tool registered on `server` from now on its title and behaviour
+ * hints from TOOL_ANNOTATIONS, and refuse any tool that has none, so a new
+ * tool cannot ship without them.
+ */
+function annotateTools(server: McpServer): void {
+  const register = server.tool.bind(server) as (...args: unknown[]) => RegisteredTool;
+  (server as unknown as { tool: (...args: unknown[]) => RegisteredTool }).tool = (...args) => {
+    const name = args[0] as string;
+    const annotations = TOOL_ANNOTATIONS[name];
+    if (!annotations) throw new Error(`${name} has no entry in TOOL_ANNOTATIONS (src/lib/tool-annotations.ts)`);
+    const tool = register(...args);
+    tool.update({ title: annotations.title, annotations });
+    return tool;
+  };
 }

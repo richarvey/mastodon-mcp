@@ -6,6 +6,7 @@ import { fileURLToPath } from "node:url";
 import { beforeAll, describe, expect, it } from "vitest";
 import { Tool } from "@modelcontextprotocol/sdk/types.js";
 import { SERVER_INSTRUCTIONS, SERVER_NAME, SERVER_VERSION } from "../../src/server.js";
+import { TOOL_ANNOTATIONS } from "../../src/lib/tool-annotations.js";
 import { connect, storeWith } from "../helpers.js";
 
 const root = fileURLToPath(new URL("../../", import.meta.url));
@@ -69,6 +70,66 @@ describe("tools", () => {
         expect(required, tool.name).not.toContain("account");
       }
     }
+  });
+});
+
+describe("tool annotations", () => {
+  /** HTTP methods each tool's handler calls on the Mastodon client, read from the source. */
+  const methodsByTool = (): Map<string, Set<string>> => {
+    const found = new Map<string, Set<string>>();
+    for (const file of SERVER_SOURCE_TOOLS()) {
+      for (const part of read(file).split(/server\.tool\(\s*"/).slice(1)) {
+        const name = part.slice(0, part.indexOf('"'));
+        found.set(name, new Set([...part.matchAll(/client\.(get|post|put|patch|delete)\w*/g)].map((m) => m[1])));
+      }
+    }
+    return found;
+  };
+
+  it("gives every tool a title and all the behaviour hints", () => {
+    for (const tool of tools) {
+      expect(tool.title, tool.name).toBeTruthy();
+      expect(tool.annotations?.title, tool.name).toBe(tool.title);
+      expect(typeof tool.annotations?.readOnlyHint, tool.name).toBe("boolean");
+      expect(typeof tool.annotations?.openWorldHint, tool.name).toBe("boolean");
+      if (!tool.annotations?.readOnlyHint) {
+        expect(typeof tool.annotations?.destructiveHint, tool.name).toBe("boolean");
+        expect(typeof tool.annotations?.idempotentHint, tool.name).toBe("boolean");
+      }
+    }
+  });
+
+  it("has an entry for every tool and none for tools that do not exist", () => {
+    expect(Object.keys(TOOL_ANNOTATIONS).sort()).toEqual(tools.map((t) => t.name).sort());
+  });
+
+  it("marks a tool read-only only if it makes nothing but GET requests", () => {
+    const methods = methodsByTool();
+    for (const tool of tools) {
+      if (!tool.annotations?.readOnlyHint) continue;
+      for (const method of methods.get(tool.name) ?? []) expect(method, tool.name).toBe("get");
+    }
+  });
+
+  it("marks every tool that only makes GET requests read-only, except finishing sign-in", () => {
+    const methods = methodsByTool();
+    for (const tool of tools) {
+      const used = [...(methods.get(tool.name) ?? [])];
+      if (used.length > 0 && used.every((m) => m === "get") && tool.name !== "mastodon_complete_auth") {
+        expect(tool.annotations?.readOnlyHint, tool.name).toBe(true);
+      }
+    }
+  });
+
+  it("marks deleting, clearing and cancelling as destructive, and creating as not idempotent", () => {
+    for (const tool of tools) {
+      if (/_(delete|clear|cancel|remove_account)/.test(tool.name)) expect(tool.annotations?.destructiveHint, tool.name).toBe(true);
+      if (/_(create|upload)_/.test(tool.name)) expect(tool.annotations?.idempotentHint, tool.name).toBe(false);
+    }
+  });
+
+  it("only mastodon_list_accounts works without contacting an instance", () => {
+    expect(tools.filter((t) => t.annotations?.openWorldHint === false).map((t) => t.name)).toEqual(["mastodon_list_accounts"]);
   });
 });
 

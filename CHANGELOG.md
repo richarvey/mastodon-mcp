@@ -9,6 +9,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- MCP tool annotations on all 95 tools: a title, and `readOnlyHint`, `destructiveHint`, `idempotentHint` and `openWorldHint`, so clients can label tools and decide which calls to confirm. A tool without annotations now fails to register, and tests check read-only tools only make GET requests
 - Listed in the official [MCP Registry](https://registry.modelcontextprotocol.io) as `io.github.richarvey/mastodon-mcp`: a `server.json`, the matching `mcpName` in `package.json`, and a release step that publishes the listing with GitHub OIDC
 
 ### Changed

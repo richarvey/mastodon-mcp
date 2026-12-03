@@ -152,6 +152,8 @@ Accounts can live on any Mastodon-compatible instance; nothing is tied to a part
 
 All 95 tools, grouped by area. Each returns the Mastodon API's JSON response, so entity fields are the ones in the [Mastodon API documentation](https://docs.joinmastodon.org/api/).
 
+Every tool also carries MCP [tool annotations](https://modelcontextprotocol.io/specification/2025-06-18/server/tools): a readable title, and hints saying whether it only reads, whether it deletes or overwrites something, whether repeating it is harmless, and whether it contacts a Mastodon instance. They are listed in [`src/lib/tool-annotations.ts`](src/lib/tool-annotations.ts).
+
 <details>
 <summary><strong>Account management</strong> (4): connect and disconnect accounts</summary>
 
@@ -326,7 +328,7 @@ A passphrase given on the command line is visible in the process list and in you
 
 **HTTP transport.** The HTTP server has no authentication and listens on all network interfaces. Anyone who can reach the port can act as every configured Mastodon account. Keep it on a trusted machine, or put it behind a firewall or an authenticating reverse proxy.
 
-**What the assistant can do.** Once an account is connected, the assistant can post, follow, block and delete on your behalf. Use your client's tool-approval settings if you want to confirm those actions.
+**What the assistant can do.** Once an account is connected, the assistant can post, follow, block and delete on your behalf. Every tool tells your client whether it only reads or changes something, and whether the change deletes or overwrites anything, so clients that support MCP tool annotations can let reads through and ask before destructive actions. Use your client's tool-approval settings if you want to confirm those actions.
 
 **Revoking access.** `mastodon_remove_account` revokes the token. You can also revoke it yourself under *Preferences → Account → Authorized apps* on your instance.
 
@@ -352,7 +354,7 @@ src/
 └── tools/                 one file per group of tools
 ```
 
-Adding a tool means registering it with `server.tool(...)` in the matching file under `src/tools/`; a new group also needs registering in `src/server.ts`. The test suite fails until the new tool has a request test and an entry in this README.
+Adding a tool means registering it with `server.tool(...)` in the matching file under `src/tools/`; a new group also needs registering in `src/server.ts`. It also needs a title and behaviour hints in `src/lib/tool-annotations.ts`, or the server refuses to start. The test suite fails until the new tool has a request test and an entry in this README.
 
 ### Testing
 
